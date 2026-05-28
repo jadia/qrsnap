@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QRSnap — Instant QR Code Maker</title>
+  <meta name="description" content="Generate QR codes instantly as you type. Lightweight, fast, and beautiful. Transfer URLs between devices in a snap.">
+  <meta name="theme-color" content="hsl(346, 72%, 56%)">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- Favicon (inline SVG — no external file needed) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23d6336c'/><text x='50' y='72' text-anchor='middle' font-size='56' font-weight='bold' fill='white'>⚡</text></svg>">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="QRSnap — Instant QR Code Maker">
+  <meta property="og:description" content="Generate QR codes instantly. Transfer URLs between devices in a snap.">
+  <meta property="og:type" content="website">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- QR Code Styling Library -->
+  <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+</head>
+<body>
+
+  <div class="app-wrapper">
+
+    <!-- Header -->
+    <header class="app-header">
+      <a href="./" class="app-logo" id="app-logo">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">QR<span>Snap</span></div>
+      </a>
+      <p class="app-tagline">Instant QR codes. Zero friction.</p>
+    </header>
+
+    <!-- Share Link Banner (shows when URL has data hash) -->
+    <div class="share-banner" id="share-banner">
+      <span>📎</span>
+      <span>QR loaded from shared link</span>
+      <button class="share-banner-close" id="share-banner-close" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-bar" role="tablist">
+      <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-quick" id="tab-quick">
+        ⚡ Quick QR
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-bulk" id="tab-bulk">
+        📦 Bulk QR
+      </button>
+    </div>
+
+    <!-- ============== Quick QR Tab ============== -->
+    <div class="tab-panel active" role="tabpanel" id="panel-quick" aria-labelledby="tab-quick">
+      <div class="card qr-output-section">
+        <div class="qr-container" id="quick-qr-container">
+          <div class="qr-placeholder" id="quick-placeholder">
+            <div class="qr-placeholder-icon">⏳</div>
+            <div class="qr-placeholder-text">Start typing to generate a QR code</div>
+          </div>
+          <div class="qr-canvas-wrap" id="quick-qr-wrap"></div>
+        </div>
+        <div class="action-bar">
+          <button class="btn btn-primary" id="btn-download" disabled>
+            <span class="btn-icon">⬇</span> Download PNG
+          </button>
+          <button class="btn" id="btn-copy" disabled>
+            <span class="btn-icon">📋</span> Copy to Clipboard
+          </button>
+          <button class="btn" id="btn-share" disabled>
+            <span class="btn-icon">🔗</span> Share Link
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="input-section">
+          <label class="input-label" for="quick-input">Paste a URL or text</label>
+          <textarea
+            class="input-textarea"
+            id="quick-input"
+            placeholder="https://example.com"
+            autocomplete="off"
+            spellcheck="false"
+          ></textarea>
+          <div class="input-meta">
+            <div class="capacity-bar-track">
+              <div class="capacity-bar-fill" id="quick-capacity-fill"></div>
+            </div>
+            <div class="byte-counter" id="quick-counter">0 / 312</div>
+          </div>
+          <div class="ec-selector">
+            <span class="ec-label">Error correction:</span>
+            <div class="ec-options" id="quick-ec-options">
+              <button class="ec-option" data-level="L" title="7% recovery — maximum capacity">L</button>
+              <button class="ec-option active" data-level="M" title="15% recovery — balanced">M</button>
+              <button class="ec-option" data-level="Q" title="25% recovery — good for printing">Q</button>
+              <button class="ec-option" data-level="H" title="30% recovery — maximum reliability">H</button>
+            </div>
+            <span class="ec-tooltip" id="quick-ec-tooltip">15% damage tolerance</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="history-section" id="history-section">
+        <button class="history-toggle" id="history-toggle">
+          <span class="history-toggle-icon">▶</span>
+          Recent QR codes
+        </button>
+        <div class="history-strip" id="history-strip">
+          <div class="history-empty" id="history-empty">No history yet — start generating!</div>
+        </div>
+      </div>
+
+      <!-- Keyboard Shortcut Hints -->
+      <div class="shortcut-hints">
+        <div class="shortcut-hint">
+          <kbd class="kbd">Ctrl</kbd><kbd class="kbd">S</kbd>
+          <span>Download</span>
+        </div>
+        <div class="shortcut-hint">
+          <kbd class="kbd">Ctrl</kbd><kbd class="kbd">C</kbd>
+          <span>Copy QR</span>
+        </div>
+        <div class="shortcut-hint">
+          <kbd class="kbd">Ctrl</kbd><kbd class="kbd">L</kbd>
+          <span>Share link</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== Bulk QR Tab ============== -->
+    <div class="tab-panel" role="tabpanel" id="panel-bulk" aria-labelledby="tab-bulk">
+      <div class="card qr-output-section" id="bulk-output-card">
+        <!-- Stable pre-allocated height slider container -->
+        <div class="qr-container bulk-slider-container" id="bulk-qr-container">
+          <!-- Placeholder (Visible when empty) -->
+          <div class="qr-placeholder" id="bulk-placeholder">
+            <div class="qr-placeholder-icon">⏳</div>
+            <div class="qr-placeholder-text">Start typing to generate bulk QR codes</div>
+          </div>
+          
+          <!-- Slide wrapper (Visible when data exists) -->
+          <div class="bulk-slide-wrap" id="bulk-slide-wrap" style="display: none;">
+            <div class="qr-canvas-wrap visible" id="bulk-qr-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Slider Navigation Control Pill (Centered, only show when > 1 chunks) -->
+        <div class="bulk-nav-control-pill" id="bulk-nav-control-pill" style="display: none;">
+          <button class="bulk-nav-btn prev" id="btn-bulk-prev" aria-label="Previous QR">
+            <span>‹</span>
+          </button>
+          <div class="bulk-slide-label" id="bulk-slide-label">QR 1 of 1</div>
+          <button class="bulk-nav-btn next" id="btn-bulk-next" aria-label="Next QR">
+            <span>›</span>
+          </button>
+        </div>
+
+        <!-- Dot Indicators (Centered, show when > 1 chunks) -->
+        <div class="bulk-dots-indicator" id="bulk-dots-indicator" style="display: none;"></div>
+
+        <!-- Action Bar -->
+        <div class="action-bar" id="bulk-action-bar">
+          <button class="btn btn-primary" id="btn-bulk-download-active" disabled>
+            <span class="btn-icon">⬇</span> Download Current
+          </button>
+          <button class="btn" id="btn-bulk-download" disabled>
+            <span class="btn-icon">📦</span> Download All
+          </button>
+          <button class="btn" id="btn-bulk-print" disabled>
+            <span class="btn-icon">🖨</span> Print All
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="input-section">
+          <label class="input-label" for="bulk-input">Paste large text (auto-splits into multiple QR codes)</label>
+          <textarea
+            class="input-textarea bulk"
+            id="bulk-input"
+            placeholder="Paste any amount of text — it will be split across multiple QR codes automatically."
+            autocomplete="off"
+            spellcheck="false"
+          ></textarea>
+          <div class="input-meta">
+            <div class="capacity-bar-track">
+              <div class="capacity-bar-fill" id="bulk-capacity-fill"></div>
+            </div>
+            <div class="byte-counter" id="bulk-counter">0 bytes — 0 QR codes needed</div>
+          </div>
+          <div class="ec-selector">
+            <span class="ec-label">Error correction:</span>
+            <div class="ec-options" id="bulk-ec-options">
+              <button class="ec-option" data-level="L">L</button>
+              <button class="ec-option active" data-level="M">M</button>
+              <button class="ec-option" data-level="Q">Q</button>
+              <button class="ec-option" data-level="H">H</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Hidden print-only grid container for bulk printing -->
+  <div id="bulk-print-grid" class="print-only-grid"></div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Scripts -->
+  <script src="js/qr-engine.js"></script>
+  <script src="js/bulk.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -50,6 +50,9 @@
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-bulk" id="tab-bulk">
         📦 Bulk QR
       </button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-wifi" id="tab-wifi">
+        📶 Wi-Fi QR
+      </button>
     </div>
 
     <!-- ============== Quick QR Tab ============== -->
@@ -200,6 +203,82 @@
               <button class="ec-option active" data-level="M">M</button>
               <button class="ec-option" data-level="Q">Q</button>
               <button class="ec-option" data-level="H">H</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- ============== Wi-Fi QR Tab ============== -->
+    <div class="tab-panel" role="tabpanel" id="panel-wifi" aria-labelledby="tab-wifi">
+      <div class="card qr-output-section" id="wifi-output-card">
+        <!-- Wi-Fi Print Card Frame (Only visible/styled beautifully inside media print queries) -->
+        <div class="wifi-print-card-frame" id="wifi-print-card-frame">
+          <div class="wifi-print-header">
+            <div class="wifi-print-badge">📶</div>
+            <h2 class="wifi-print-title">Welcome to our Wi-Fi</h2>
+            <p class="wifi-print-subtitle">Scan the QR code below to connect instantly</p>
+          </div>
+          
+          <div class="qr-container" id="wifi-qr-container">
+            <div class="qr-placeholder" id="wifi-placeholder">
+              <div class="qr-placeholder-icon">📶</div>
+              <div class="qr-placeholder-text">Enter Network name to generate QR card</div>
+            </div>
+            <div class="qr-canvas-wrap" id="wifi-qr-wrap" style="display: none;"></div>
+          </div>
+
+          <div class="wifi-print-footer" id="wifi-print-footer" style="display: none;">
+            <div class="wifi-print-meta-item">
+              <span class="wifi-meta-label">Network Name (SSID)</span>
+              <span class="wifi-meta-value" id="wifi-print-ssid">SSID_Placeholder</span>
+            </div>
+            <div class="wifi-print-meta-item" id="wifi-print-pwd-container">
+              <span class="wifi-meta-label">Password</span>
+              <span class="wifi-meta-value" id="wifi-print-pwd">Password_Placeholder</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar" id="wifi-action-bar">
+          <button class="btn btn-primary" id="btn-wifi-download" disabled>
+            <span class="btn-icon">⬇</span> Download PNG
+          </button>
+          <button class="btn" id="btn-wifi-print" disabled>
+            <span class="btn-icon">🖨</span> Print Card
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="input-section wifi-form">
+          <div class="form-group">
+            <label class="input-label" for="wifi-ssid-input">Network Name (SSID)</label>
+            <input type="text" class="input-field" id="wifi-ssid-input" placeholder="e.g. Home_Network" autocomplete="off" spellcheck="false">
+          </div>
+
+          <div class="form-group password-group" id="wifi-pwd-form-group">
+            <label class="input-label" for="wifi-pwd-input">Password</label>
+            <div class="password-input-wrap">
+              <input type="password" class="input-field" id="wifi-pwd-input" placeholder="e.g. SuperSecretPwd123" autocomplete="off" spellcheck="false">
+              <button class="btn-toggle-password" id="btn-wifi-pwd-toggle" type="button" aria-label="Toggle Password Visibility">👁️</button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group select-group">
+              <span class="input-label">Security Type</span>
+              <div class="ec-options" id="wifi-sec-options">
+                <button class="ec-option active" data-sec="WPA">WPA/WPA2</button>
+                <button class="ec-option" data-sec="WEP">WEP</button>
+                <button class="ec-option" data-sec="nopass">None (Open)</button>
+              </div>
+            </div>
+
+            <div class="form-group checkbox-group">
+              <label class="checkbox-label" for="wifi-hidden-checkbox">
+                <input type="checkbox" id="wifi-hidden-checkbox">
+                <span>Hidden Network</span>
+              </label>
             </div>
           </div>
         </div>

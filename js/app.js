@@ -12,6 +12,8 @@
   let bulkECLevel = 'M';
   let bulkInstances = [];
   let bulkCurrentSlideIndex = 0;
+  let wifiQR = null;
+  let wifiSecType = 'WPA';
   let debounceTimer = null;
 
   // ─── DOM refs ───
@@ -54,6 +56,22 @@
   const historyToggle = $('history-toggle');
   const historyStrip = $('history-strip');
   const historyEmpty = $('history-empty');
+
+  // Wi-Fi DOM references
+  const wifiSsidInput = $('wifi-ssid-input');
+  const wifiPwdInput = $('wifi-pwd-input');
+  const btnWifiPwdToggle = $('btn-wifi-pwd-toggle');
+  const wifiSecOptions = $('wifi-sec-options');
+  const wifiHiddenCheckbox = $('wifi-hidden-checkbox');
+  const wifiPlaceholder = $('wifi-placeholder');
+  const wifiQrWrap = $('wifi-qr-wrap');
+  const btnWifiDownload = $('btn-wifi-download');
+  const btnWifiPrint = $('btn-wifi-print');
+  const wifiPrintSsid = $('wifi-print-ssid');
+  const wifiPrintPwd = $('wifi-print-pwd');
+  const wifiPrintPwdContainer = $('wifi-print-pwd-container');
+  const wifiPrintFooter = $('wifi-print-footer');
+  const wifiPwdFormGroup = $('wifi-pwd-form-group');
 
   const shareBanner = $('share-banner');
   const shareBannerClose = $('share-banner-close');
@@ -554,10 +572,120 @@
     showToast('All PNGs downloaded!');
   });
 
+  // ─── Wi-Fi QR: Input handling & generation ───
+  function escapeWiFiString(str) {
+    if (!str) return '';
+    return str.replace(/\\/g, '\\\\')
+              .replace(/;/g, '\\;')
+              .replace(/:/g, '\\:')
+              .replace(/,/g, '\\,');
+  }
+
+  function updateWiFiQR() {
+    const ssid = wifiSsidInput.value;
+    const pwd = wifiPwdInput.value;
+    const isHidden = wifiHiddenCheckbox.checked;
+
+    // Toggle password input based on security type
+    if (wifiSecType === 'nopass') {
+      wifiPwdFormGroup.style.display = 'none';
+      wifiPrintPwdContainer.style.display = 'none';
+    } else {
+      wifiPwdFormGroup.style.display = 'flex';
+      wifiPrintPwdContainer.style.display = 'flex';
+    }
+
+    if (!ssid.trim()) {
+      wifiPlaceholder.style.display = 'flex';
+      wifiQrWrap.style.display = 'none';
+      wifiPrintFooter.style.display = 'none';
+      
+      btnWifiDownload.disabled = true;
+      btnWifiPrint.disabled = true;
+      wifiQR = null;
+      return;
+    }
+
+    // Format standard Wi-Fi QR string
+    // WIFI:S:<SSID>;T:<WPA|WEP|nopass>;P:<PASSWORD>;H:<true|false|empty>;;
+    let wifiString = `WIFI:S:${escapeWiFiString(ssid)};T:${wifiSecType};`;
+    if (wifiSecType !== 'nopass') {
+      wifiString += `P:${escapeWiFiString(pwd)};`;
+    }
+    if (isHidden) {
+      wifiString += `H:true;`;
+    }
+    wifiString += `;`;
+
+    // Render screen QR code
+    wifiQrWrap.innerHTML = '';
+    wifiQR = QREngine.createQR({
+      data: wifiString,
+      ecLevel: 'M',
+      size: 240, // standard scan-safe size
+    });
+    wifiQR.append(wifiQrWrap);
+
+    // Sync print labels
+    wifiPrintSsid.textContent = ssid;
+    wifiPrintPwd.textContent = wifiSecType === 'nopass' ? '(No Password)' : (pwd || '(Blank)');
+
+    // Toggle displays
+    wifiPlaceholder.style.display = 'none';
+    wifiQrWrap.style.display = 'block';
+    wifiPrintFooter.style.display = 'flex';
+    
+    btnWifiDownload.disabled = false;
+    btnWifiPrint.disabled = false;
+  }
+
+  // Wi-Fi Input Listeners
+  wifiSsidInput.addEventListener('input', updateWiFiQR);
+  wifiPwdInput.addEventListener('input', updateWiFiQR);
+  wifiHiddenCheckbox.addEventListener('change', updateWiFiQR);
+
+  // Security Toggles
+  wifiSecOptions.addEventListener('click', (e) => {
+    const btn = e.target.closest('.ec-option');
+    if (!btn) return;
+
+    wifiSecOptions.querySelectorAll('.ec-option').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    wifiSecType = btn.dataset.sec;
+    updateWiFiQR();
+  });
+
+  // Password Visibility Toggle
+  btnWifiPwdToggle.addEventListener('click', () => {
+    const isPwd = wifiPwdInput.type === 'password';
+    wifiPwdInput.type = isPwd ? 'text' : 'password';
+    btnWifiPwdToggle.textContent = isPwd ? '🙈' : '👁️';
+  });
+
+  // Wi-Fi Print Action
+  btnWifiPrint.addEventListener('click', () => {
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('print-target'));
+    $('panel-wifi').classList.add('print-target');
+    window.print();
+  });
+
+  // Wi-Fi Download Action
+  btnWifiDownload.addEventListener('click', async () => {
+    if (!wifiQR) return;
+    btnWifiDownload.disabled = true;
+    showToast('Downloading Wi-Fi QR code…');
+    const sanitizedSsid = wifiSsidInput.value.replace(/[^a-zA-Z0-9]/g, '_');
+    await QREngine.downloadPNG(wifiQR, `qrsnap-wifi-${sanitizedSsid}`);
+    btnWifiDownload.disabled = false;
+  });
+
   // ─── Keyboard Shortcuts ───
   document.addEventListener('keydown', (e) => {
-    // Don't intercept when typing in textarea
-    const isTyping = document.activeElement === quickInput || document.activeElement === bulkInput;
+    // Don't intercept when typing in input/textarea fields
+    const isTyping = document.activeElement === quickInput || 
+                     document.activeElement === bulkInput || 
+                     document.activeElement === wifiSsidInput || 
+                     document.activeElement === wifiPwdInput;
     const mod = e.ctrlKey || e.metaKey;
 
     if (mod && e.key === 's') {
